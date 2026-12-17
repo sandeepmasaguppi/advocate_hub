@@ -37,32 +37,6 @@ const {
   deliverUndeliveredNotifications,
 } = require("./emailService");
 
-let cloudflareService = null;
-try {
-  cloudflareService = require("./cloudflareService");
-} catch (cfLoadErr) {
-  console.warn("[CloudflareR2] Warning loading cloudflareService:", cfLoadErr.message);
-}
-
-const uploadProfilePhoto = cloudflareService?.uploadProfilePhoto || (async () => null);
-const uploadChatImage = cloudflareService?.uploadChatImage || (async () => null);
-const processChatAttachmentForR2 = cloudflareService?.processChatAttachmentForR2 || (async (att) => att);
-const fetchObjectFromR2 = cloudflareService?.fetchObjectFromR2 || (async () => { throw new Error("Cloudflare R2 service is currently unavailable"); });
-const deleteObjectFromR2 = cloudflareService?.deleteObjectFromR2 || (async () => false);
-const generateR2PresignedUrl = cloudflareService?.generateR2PresignedUrl || (() => null);
-const signMediaUrl = cloudflareService?.signMediaUrl || ((k) => `/api/chat/media?key=${encodeURIComponent(k)}`);
-const verifySignedMediaUrl = cloudflareService?.verifySignedMediaUrl || (() => false);
-
-let migrateModule = null;
-try {
-  migrateModule = require("./migrate-images-to-r2");
-} catch (migLoadErr) {
-  console.warn("[CloudflareR2] Warning loading migrate-images-to-r2:", migLoadErr.message);
-}
-const runImageMigration = migrateModule?.runMigration || (async () => { throw new Error("Image migration tool not loaded"); });
-const checkR2Health = cloudflareService?.checkR2Health || (async () => ({ configured: false, connected: false, error: "Cloudflare service module not loaded" }));
-const getR2Config = cloudflareService?.getR2Config || (() => ({ isConfigured: false }));
-
 const PORT = Number(process.env.PORT) || 5000;
 const DATA_DIR = path.join(__dirname, "data");
 const UPLOAD_DIR = process.env.APP_UPLOAD_DIR
@@ -376,24 +350,6 @@ function deleteAvatarFilesForId(name, id, currentAvatarUrl) {
 }
 
 async function saveAvatar(name, avatarData, id, currentAvatarUrl = "", userType = "advocate") {
-  if (!String(avatarData || "").startsWith("data:image/")) return null;
-
-  try {
-    const uploadRes = await uploadProfilePhoto({
-      dataUri: avatarData,
-      userType,
-      userId: id,
-      previousKeyOrUrl: currentAvatarUrl,
-      uploadDir: UPLOAD_DIR,
-    });
-    if (uploadRes && uploadRes.url) {
-      deleteAvatarFilesForId(name, id, currentAvatarUrl);
-      return uploadRes.url;
-    }
-  } catch (err) {
-    console.warn("[CloudflareR2] uploadProfilePhoto error, falling back to local file:", err.message);
-  }
-
   return saveAvatarLocalFallback(name, avatarData, id, currentAvatarUrl, userType);
 }
 
@@ -1524,7 +1480,7 @@ async function registerClient(payload, { byAdmin = false } = {}) {
       const clientAv = await saveAvatar(record.name, payload.avatarData, record.id, "", "client");
       if (clientAv) record.avatar = clientAv;
     } catch (e) {
-      console.warn("[CloudflareR2] Client avatar save error:", e.message);
+      console.warn("Client avatar save error:", e.message);
     }
   }
   saveClients(list);
@@ -1958,48 +1914,7 @@ async function route(request, response) {
 
   if (method === "GET" && p === "/api/health") return send(request, response, 200, { ok: true });
 
-  // Cloudflare R2 Storage Status & Health Check
-  if (method === "GET" && (p === "/api/storage/status" || p === "/api/cloudflare/status")) {
-    const health = await checkR2Health();
-    return send(request, response, 200, {
-      service: "Cloudflare R2 Object Storage",
-      status: health.connected ? "connected" : (health.configured ? "error" : "fallback_local"),
-      r2: health,
-    });
-  }
-
-  // Upload endpoint for profile photos or chat attachments
-  if (method === "POST" && p === "/api/upload") {
-    const auth = authFromRequest(request);
-    const body = await readBody(request);
-    const dataUri = body.dataUri || body.image || body.file;
-    const uploadType = String(body.type || "profile").toLowerCase();
-    const userType = String(body.userType || (auth?.role || "advocate")).toLowerCase();
-    const userId = body.userId || auth?.sub || "user";
-    const convKey = body.conversationKey || body.key || "chat_general";
-
-    if (!dataUri) throw new HttpError(400, "Image data (base64 data URI) is required");
-
-    if (uploadType === "chat") {
-      const res = await uploadChatImage({
-        dataUri,
-        conversationKey: convKey,
-        uploadDir: UPLOAD_DIR,
-      });
-      return send(request, response, 200, res);
-    } else {
-      const res = await uploadProfilePhoto({
-        dataUri,
-        userType,
-        userId,
-        previousKeyOrUrl: body.currentAvatar || null,
-        uploadDir: UPLOAD_DIR,
-      });
-      return send(request, response, 200, res);
-    }
-  }
-
-  // Protected Chat Media Endpoint (Authorized Streaming from Cloudflare R2 / Local Disk)
+  // Protected Chat Media Endpoint (Local Disk)
   if (method === "GET" && p === "/api/chat/media") {
     const key = url.searchParams.get("key");
     if (!key) throw new HttpError(400, "Missing media key parameter");
@@ -2011,38 +1926,16 @@ async function route(request, response) {
 
     const convMatch = key.match(/chat-images\/chat_([^_]+)_([^/]+)\//);
     if (convMatch) {
-      const sig = url.searchParams.get("sig");
-      const exp = url.searchParams.get("exp");
-      const isSigned = sig && exp && verifySignedMediaUrl(key, exp, sig, JWT_SECRET);
-
-      if (!isSigned) {
-        if (!auth) {
-          throw new HttpError(401, "Authentication or valid temporary signature required to view private chat attachment");
-        }
-        const [, convCliId, convAdvId] = convMatch;
-        const isAuthorized =
-          auth.role === "admin" ||
-          (auth.role === "client" && String(auth.sub) === String(convCliId)) ||
-          (auth.role === "advocate" && String(auth.sub) === String(convAdvId));
-        if (!isAuthorized) {
-          throw new HttpError(403, "You are not authorized to view this private chat attachment");
-        }
+      if (!auth) {
+        throw new HttpError(401, "Authentication required to view private chat attachment");
       }
-    }
-
-    const r2Config = getR2Config();
-    if (r2Config.isConfigured) {
-      try {
-        const obj = await fetchObjectFromR2(key);
-        response.writeHead(200, {
-          "Content-Type": obj.contentType || "image/jpeg",
-          "Content-Length": obj.length,
-          "Cache-Control": "private, max-age=3600",
-          ...corsHeaders(request),
-        });
-        return response.end(obj.buffer);
-      } catch (err) {
-        console.warn(`[CloudflareR2] Could not fetch ${key} from R2 (${err.message}), checking local storage`);
+      const [, convCliId, convAdvId] = convMatch;
+      const isAuthorized =
+        auth.role === "admin" ||
+        (auth.role === "client" && String(auth.sub) === String(convCliId)) ||
+        (auth.role === "advocate" && String(auth.sub) === String(convAdvId));
+      if (!isAuthorized) {
+        throw new HttpError(403, "You are not authorized to view this private chat attachment");
       }
     }
 
@@ -2061,26 +1954,10 @@ async function route(request, response) {
     throw new HttpError(404, "Chat attachment not found");
   }
 
-  // Public Media Endpoint (e.g. Profile photos served from R2 / Local fallback)
+  // Public Media Endpoint (Local Disk)
   const mediaMatch = p.match(/^\/api\/media\/(.+)$/);
   if (mediaMatch && method === "GET") {
     const rawKey = decodeURIComponent(mediaMatch[1]);
-    const r2Config = getR2Config();
-    if (r2Config.isConfigured) {
-      try {
-        const obj = await fetchObjectFromR2(rawKey);
-        response.writeHead(200, {
-          "Content-Type": obj.contentType || "image/jpeg",
-          "Content-Length": obj.length,
-          "Cache-Control": "public, max-age=86400",
-          ...corsHeaders(request),
-        });
-        return response.end(obj.buffer);
-      } catch (err) {
-        console.warn(`[CloudflareR2] Error fetching media ${rawKey}:`, err.message);
-      }
-    }
-
     const localRel = rawKey.replace(/^[/\\]+/, "");
     const localPath = path.join(UPLOAD_DIR, localRel);
     if (localPath.startsWith(UPLOAD_DIR) && fs.existsSync(localPath)) {
@@ -2699,53 +2576,6 @@ async function route(request, response) {
     return send(request, response, 200, { ok: true, requests });
   }
 
-  // Admin: Cloudflare R2 Storage Status Diagnostic
-  if (method === "GET" && p === "/api/admin/storage/status") {
-    requireAdmin(request);
-    const health = await checkR2Health();
-    const config = getR2Config();
-    return send(request, response, 200, {
-      configured: config.isConfigured,
-      mode: health.mode,
-      connected: health.connected,
-      bucket: config.bucketName,
-      accountId: config.accountId ? `${config.accountId.slice(0, 4)}••••${config.accountId.slice(-4)}` : null,
-      endpoint: config.endpoint,
-      publicUrl: config.publicUrl || null,
-      latencyMs: health.latencyMs,
-      error: health.error,
-    });
-  }
-
-  // Admin: Cloudflare R2 Image Migration
-  if (method === "POST" && p === "/api/admin/storage/migrate") {
-    requireAdmin(request);
-    const body = await readBody(request).catch(() => ({}));
-    const dryRun = Boolean(body.dryRun);
-    const deleteLocal = Boolean(body.deleteLocal);
-
-    const r2Config = getR2Config();
-    if (!r2Config.isConfigured) {
-      throw new HttpError(400, "Cloudflare R2 is not configured. Please set R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY in Railway environment variables.");
-    }
-
-    const health = await checkR2Health();
-    if (!health.connected) {
-      throw new HttpError(502, `Cloudflare R2 connectivity test failed: ${health.error || "Unknown connection error"}`);
-    }
-
-    try {
-      const stats = await runImageMigration({ dryRun, deleteLocal, uploadDir: UPLOAD_DIR });
-      return send(request, response, 200, {
-        success: true,
-        stats,
-        message: `Migration completed successfully: ${stats.advocatesMigrated} advocate avatars, ${stats.clientsMigrated} client avatars, ${stats.messagesMigrated} chat images migrated to Cloudflare R2.`,
-      });
-    } catch (migErr) {
-      throw new HttpError(500, `Image migration failed: ${migErr.message}`);
-    }
-  }
-
   // Admin: get stored registration email notifications
   if (method === "GET" && p === "/api/notifications") {
     requireAdmin(request);
@@ -2950,17 +2780,6 @@ async function route(request, response) {
       return m;
     });
 
-    for (const m of sanitized) {
-      if (m.attachment && (m.attachment.objectKey || (m.attachment.url && m.attachment.url.includes("/api/chat/media")))) {
-        const objKey = m.attachment.objectKey || (m.attachment.url.match(/key=([^&]+)/) ? decodeURIComponent(m.attachment.url.match(/key=([^&]+)/)[1]) : null);
-        if (objKey) {
-          const signed = signMediaUrl(objKey, JWT_SECRET, 7200);
-          m.attachment.url = signed;
-          m.attachment.dataUrl = signed;
-        }
-      }
-    }
-
     sanitized.sort((a, b) => new Date(a.t || a.createdAt).getTime() - new Date(b.t || b.createdAt).getTime());
     return send(request, response, 200, sanitized);
   }
@@ -3025,7 +2844,7 @@ async function route(request, response) {
       clientAvatar: body.clientAvatar || "",
       advocateName: body.advocateName || "",
       advocateAvatar: body.advocateAvatar || "",
-      attachment: body.attachment ? await processChatAttachmentForR2(body.attachment, String(body.key || `chat_${cliId}_${advId}`), UPLOAD_DIR) : null,
+      attachment: body.attachment || null,
       replyTo: body.replyTo || null,
       forwarded: Boolean(body.forwarded),
       forwardedFrom: body.forwardedFrom || null,
@@ -3114,10 +2933,7 @@ async function route(request, response) {
 
     const messages = loadMessages();
     const createdList = [];
-    let forwardedAttachment = attachment || null;
-    if (forwardedAttachment) {
-      forwardedAttachment = await processChatAttachmentForR2(forwardedAttachment, "chat_forwarded", UPLOAD_DIR);
-    }
+    const forwardedAttachment = attachment || null;
 
     for (const dest of destinations) {
       const cliId = Number(dest.clientId) || dest.clientId;
@@ -3581,7 +3397,7 @@ io.on("connection", (socket) => {
         clientAvatar: data.clientAvatar || "",
         advocateName: data.advocateName || "",
         advocateAvatar: data.advocateAvatar || "",
-        attachment: data.attachment ? await processChatAttachmentForR2(data.attachment, String(data.key || `chat_${cliId}_${advId}`), UPLOAD_DIR) : null,
+        attachment: data.attachment || null,
         replyTo: data.replyTo || null,
         forwarded: Boolean(data.forwarded),
         forwardedFrom: data.forwardedFrom || null,
@@ -3728,10 +3544,7 @@ io.on("connection", (socket) => {
       }
       const messages = loadMessages();
       const created = [];
-      let forwardedAttachment = attachment || null;
-      if (forwardedAttachment) {
-        forwardedAttachment = await processChatAttachmentForR2(forwardedAttachment, "chat_forwarded", UPLOAD_DIR);
-      }
+      const forwardedAttachment = attachment || null;
       for (const dest of destinations) {
         const cliId = Number(dest.clientId) || dest.clientId;
         const advId = Number(dest.advocateId) || dest.advocateId;

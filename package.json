@@ -8,6 +8,6 @@
     "frontend": "npm start --prefix frontend/myapp",
     "backend": "node backend/server.js",
     "server": "node backend/server.js",
-    "build": "node -e \"const fs=require('fs'),cp=require('child_process');const env={...process.env,CI:'false',NODE_OPTIONS:process.env.NODE_OPTIONS||'--openssl-legacy-provider'};if(!fs.existsSync('frontend/myapp/node_modules'))cp.execSync('npm ci --prefix frontend/myapp',{stdio:'inherit',env});cp.execSync('npm run build --prefix frontend/myapp',{stdio:'inherit',env});\""
+    "build": "npm run build --prefix frontend/myapp"
   }
 }
