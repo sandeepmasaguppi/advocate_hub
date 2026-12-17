@@ -15,12 +15,6 @@ export default function ProfileOverview({
   const city = advocate?.city || "Gokak";
   const experience = advocate?.experience || "3–5 years";
   const fee = advocate?.fee || "₹1,500";
-  const barId = advocate?.barId || "KAR/1248/2021";
-  const court = advocate?.court || "High Court & District Courts";
-  const bio = advocate?.bio || "Dedicated legal professional providing trusted counsel in corporate compliance, dispute resolution, contract negotiation, and civil litigation.";
-  const languages = Array.isArray(advocate?.languages)
-    ? advocate.languages.join(", ")
-    : (advocate?.languages || "English, Kannada, Hindi");
 
   // Initials
   const initials = name

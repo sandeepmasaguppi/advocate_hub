@@ -54,7 +54,6 @@ export default function ForgotPassword() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
 
-  const [advocateReqData, setAdvocateReqData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [toast, setToast] = useState(null);
@@ -110,7 +109,6 @@ export default function ForgotPassword() {
 
       // ── ADVOCATE: Admin Approval Required ──────────────────
       if (res.role === "advocate") {
-        setAdvocateReqData(res);
         setStep("advocate_pending");
         showToast("Password reset request submitted for admin approval.", "success");
       }
@@ -194,7 +192,7 @@ export default function ForgotPassword() {
       setErr("Password must contain at least one number (0-9).");
       return;
     }
-    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/.test(newPassword)) {
+    if (!/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]/.test(newPassword)) {
       setErr("Password must contain at least one special character (!@#$%^&* etc.).");
       return;
     }
@@ -481,8 +479,8 @@ export default function ForgotPassword() {
               <div className={/[0-9]/.test(newPassword) ? "fp-rule-ok" : "fp-rule-item"}>
                 {/[0-9]/.test(newPassword) ? "✓" : "○"} One number (0-9)
               </div>
-              <div className={/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/.test(newPassword) ? "fp-rule-ok" : "fp-rule-item"}>
-                {/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/.test(newPassword) ? "✓" : "○"} One special character (!@#$)
+              <div className={/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]/.test(newPassword) ? "fp-rule-ok" : "fp-rule-item"}>
+                {/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]/.test(newPassword) ? "✓" : "○"} One special character (!@#$)
               </div>
             </div>
 
