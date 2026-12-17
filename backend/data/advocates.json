@@ -1690,7 +1690,7 @@
     "barCouncil": "Bar Council of Karnataka",
     "barId": "KAR/1428/2021",
     "experience": "5+ years",
-    "rating": 4.9,
+    "rating": 3,
     "cases": 165,
     "fee": "₹1,500 / consult",
     "phone": "9876545678",
@@ -1704,7 +1704,16 @@
     "bio": "Adv. Sanju Patil is a seasoned advocate practicing before the High Court of Karnataka and Bengaluru Family Courts. Specializing in matrimonial litigation, mutual consent divorce, child custody agreements, and family property settlement with a dedicated, client-centered approach.",
     "avatar": "/uploads/sanju.jpg",
     "status": "approved",
-    "passwordHash": "scrypt$52691d0bd28af7bb63b4545156bde6db$e16ba2c1a9c2985e1783e192a36af39b7feeaf12e6b73fd3679fac9ac84655cd9bd62449a8a7f60ce685c7ccb7ef440922fa8d6f9b86b8fe98798e9ae13f3da3"
+    "passwordHash": "scrypt$52691d0bd28af7bb63b4545156bde6db$e16ba2c1a9c2985e1783e192a36af39b7feeaf12e6b73fd3679fac9ac84655cd9bd62449a8a7f60ce685c7ccb7ef440922fa8d6f9b86b8fe98798e9ae13f3da3",
+    "ratings": {
+      "16": {
+        "score": 3,
+        "clientName": "Kareppa",
+        "comment": "",
+        "date": "2026-12-17T17:20:57.282Z"
+      }
+    },
+    "ratingCount": 1
   },
   {
     "id": 76,

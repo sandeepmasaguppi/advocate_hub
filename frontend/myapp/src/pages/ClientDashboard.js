@@ -1934,10 +1934,6 @@ export default function ClientDashboard() {
                   {ratingMessage && <div className="wa-rating-message">{ratingMessage}</div>}
                 </div>
               </div>
-              <div className="wa-profile-section">
-                <h3>About</h3>
-                <p>{selected.bio || "Experienced legal advocate focused on client support, strategic case guidance, and timely legal advice."}</p>
-              </div>
 
               <div className="wa-profile-section">
                 <h3>Practice Areas</h3>
