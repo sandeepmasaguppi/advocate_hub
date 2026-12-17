@@ -91,17 +91,8 @@ export default function ProfileOverview({
 
           {/* Subtitle Details: Specialization, Location, Bar Council, Court */}
           <div className="ad-overview-subrow">
-            <span className="ad-overview-pill ad-overview-spec">
-              ⚖️ {speciality}
-            </span>
             <span className="ad-overview-pill ad-overview-loc">
               📍 {city}
-            </span>
-            <span className="ad-overview-pill ad-overview-bar">
-              🏛️ {court}
-            </span>
-            <span className="ad-overview-pill ad-overview-barid">
-              📜 {barId}
             </span>
           </div>
 
@@ -114,15 +105,8 @@ export default function ProfileOverview({
               <span className="ad-star-icon">★</span>
               <span className="ad-star-icon">★</span>
               <span className="ad-star-score">5.0</span>
-              <span className="ad-star-label">(5 Stars Rating)</span>
             </div>
-            <span className="ad-overview-separator">•</span>
-            <span className="ad-overview-languages" title="Languages Spoken">
-              🗣️ {languages}
-            </span>
           </div>
-
-          {bio && <p className="ad-overview-bio">{bio}</p>}
         </div>
       </div>
 
