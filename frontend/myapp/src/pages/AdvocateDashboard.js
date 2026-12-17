@@ -2037,7 +2037,7 @@ export default function AdvocateDashboard() {
   ];
 
   return (
-    <div className={`ad-page ${theme === "dark" ? "ad-dark" : ""}`} onClick={() => setActiveMenuId(null)}>
+    <div className={`ad-page ${theme === "dark" ? "ad-dark" : ""} ${activeNav === "chat" ? "ad-chat-active-page" : ""}`} onClick={() => setActiveMenuId(null)}>
       {showLogoutConfirm && (
         <div className="ad-logout-overlay" onClick={cancelLogout}>
           <div className="ad-logout-card" onClick={(e) => e.stopPropagation()}>

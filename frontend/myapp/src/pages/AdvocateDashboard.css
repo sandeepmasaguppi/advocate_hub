@@ -1541,7 +1541,7 @@
     max-width: 100% !important;
     min-width: 100% !important;
     height: 100% !important;
-    min-height: calc(100vh - 145px) !important;
+    min-height: 0 !important;
     max-height: none !important;
     flex: 1 1 auto !important;
     display: flex !important;
@@ -3194,29 +3194,124 @@ background: #ffffff;  border: 1px solid rgba(148, 163, 184, 0.2);
 }
 
 /* ============================================================
+   Full-Page Chat Setup (Desktop & Mobile)
+   Fills viewport below topbar edge-to-edge with zero outer gap
+   ============================================================ */
+.ad-page.ad-chat-active-page,
+.ad-page:has(.ad-chat-active-container) {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ad-page.ad-chat-active-page .ad-topbar,
+.ad-page:has(.ad-chat-active-container) .ad-topbar {
+  flex-shrink: 0;
+}
+
+.ad-dashboard-layout.ad-chat-active-layout,
+.ad-dashboard-layout:has(.ad-chat-active-container) {
+  flex: 1 1 auto;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0;
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  align-items: stretch !important;
+  overflow: hidden;
+}
+
+.ad-dashboard-layout.ad-chat-active-layout .ad-sidebar-nav,
+.ad-dashboard-layout:has(.ad-chat-active-container) .ad-sidebar-nav {
+  position: relative;
+  top: 0;
+  height: 100%;
+  min-height: 0;
+  align-self: stretch;
+}
+
+.ad-container.ad-chat-active-container,
+.ad-container:has(.ad-wa-chat-shell) {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  overflow: hidden !important;
+}
+
+.ad-container.ad-chat-active-container .ad-chat-shell.ad-wa-chat-shell,
+.ad-container:has(.ad-wa-chat-shell) .ad-chat-shell.ad-wa-chat-shell {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.ad-container.ad-chat-active-container .ad-wa-contacts-panel,
+.ad-container.ad-chat-active-container .ad-wa-conversation-panel {
+  height: 100%;
+  min-height: 0;
+}
+
+.ad-container.ad-chat-active-container .ad-wa-contacts-panel .ad-wa-list,
+.ad-container.ad-chat-active-container .ad-wa-chat-body {
+  min-height: 0;
+}
+
+/* ============================================================
    Mobile Application Setup for Client Chat & Contacts List
    Removes all black/blank space, renders full page clients list
    ============================================================ */
 @media (max-width: 900px) {
   /* Parent containers: remove all outer black/blank padding when chat is active */
-  .ad-chat-active-layout,
+  .ad-dashboard-layout.ad-chat-active-layout,
   .ad-dashboard-layout:has(.ad-wa-chat-shell) {
     width: 100% !important;
     max-width: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
-    min-height: calc(100vh - 61px) !important;
-    height: calc(100dvh - 61px) !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
   }
 
-  .ad-chat-active-container,
-  .ad-container:has(.ad-wa-chat-shell),
-  .ad-container .ad-chat-shell.ad-wa-chat-shell {
+  .ad-container.ad-chat-active-container,
+  .ad-container:has(.ad-wa-chat-shell) {
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
     box-sizing: border-box !important;
+    overflow: hidden !important;
   }
 
   /* Chat shell spans 100% width and 100% height without any margins or rounded gaps */
@@ -3226,9 +3321,10 @@ background: #ffffff;  border: 1px solid rgba(148, 163, 184, 0.2);
     width: 100% !important;
     max-width: 100% !important;
     min-width: 100% !important;
-    height: calc(100vh - 61px) !important;
-    min-height: calc(100vh - 61px) !important;
-    max-height: calc(100dvh - 61px) !important;
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     border-radius: 0 !important;
